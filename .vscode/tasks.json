@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build AquaGrid C++ Edge Node",
+      "type": "shell",
+      "command": "g++",
+      "args": [
+        "-std=c++20",
+        "-Wall",
+        "-Wextra",
+        "-O2",
+        "${workspaceFolder}/edge-cpp/src/edge_telemetry.cpp",
+        "-o",
+        "${workspaceFolder}/edge-cpp/build/edge_telemetry",
+        "-lssl",
+        "-lcrypto"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    }
+  ]
+}

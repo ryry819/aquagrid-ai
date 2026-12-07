@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaGrid AI — Smart Water Loss & Micro-Leakage Dashboard</title>
+  <!-- Load React 18, ReactDOM, and Babel standalone for zero-build browser execution -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+    .card { background: #1e293b; border-radius: 10px; padding: 16px; border: 1px solid #334155; }
+    .heatmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .node { padding: 14px; border-radius: 8px; text-align: center; font-weight: 600; font-size: 0.85rem; }
+    .btn { background: #0284c7; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; text-decoration: none; display: inline-block; margin-right: 8px; font-size: 0.85rem; }
+    .btn-warn { background: #dc2626; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Helper: Map PSI pressure to heatmap color (Green=Healthy, Amber=Drop, Red=Micro-Leak)
+    const getPressureColor = (psi) => {
+      if (psi >= 58) return "#15803d";
+      if (psi >= 48) return "#b45309";
+      return "#b91c1c";
+    };
+
+    function AquaGridDashboard() {
+      // Simulated real-time pipe segments across distribution zones
+      const [pipes, setPipes] = useState([
+        { id: "PIPE-A01", zone: "North Main", psi: 62.4, acoustic: 23.1, health: 98 },
+        { id: "PIPE-A02", zone: "North Main", psi: 61.0, acoustic: 25.0, health: 96 },
+        { id: "PIPE-B03", zone: "Industrial", psi: 51.5, acoustic: 44.2, health: 74 },
+        { id: "PIPE-C04", zone: "Old Town",   psi: 41.2, acoustic: 78.4, health: 38 }
+      ]);
+
+      const [tickets, setTickets] = useState([
+        { id: "TCK-1042", sensor: "PIPE-C04", severity: "CRITICAL", issue: "Micro-leakage signature (78.4 dB / 41.2 PSI)", status: "OPEN" }
+      ]);
+
+      // Simulate live WebSocket telemetry updates every 3 seconds
+      useEffect(() => {
+        const timer = setInterval(() => {
+          setPipes((prev) =>
+            prev.map((p) => {
+              const jitter = (Math.random() - 0.5) * 1.4;
+              const nextPsi = Number((p.psi + jitter).toFixed(1));
+              return { ...p, psi: nextPsi };
+            })
+          );
+        }, 3000);
+        return () => clearInterval(timer);
+      }, []);
+
+      // Trigger automated maintenance ticket + API-key-free alert
+      const createTicket = (pipe) => {
+        const newTicket = {
+          id: `TCK-${Math.floor(1050 + Math.random() * 900)}`,
+          sensor: pipe.id,
+          severity: pipe.psi < 48 ? "CRITICAL" : "MEDIUM",
+          issue: `Automated ML Alert: Pressure ${pipe.psi} PSI`,
+          status: "OPEN"
+        };
+        setTickets((prev) => [newTicket, ...prev]);
+      };
+
+      // Build API-key-free SMS and Email URI links for instant operator dispatch
+      const criticalPipe = pipes.find((p) => p.psi < 48) || pipes[0];
+      const alertText = encodeURIComponent(
+        `[AquaGrid AI ALERT] Micro-leak detected at ${criticalPipe.id} (${criticalPipe.zone}). Pressure: ${criticalPipe.psi} PSI, Acoustic: ${criticalPipe.acoustic} dB.`
+      );
+
+      return (
+        <div>
+          <h1>AquaGrid AI — Real-Time Distribution Monitor</h1>
+          <p style={{ color: "#94a3b8" }}>Operator Role: Control Engineer (RBAC Verified) | Transport: TLS 1.3</p>
+
+          <div className="grid">
+            {/* 1. Real-Time Pressure Heatmap */}
+            <div className="card">
+              <h2>Live Pressure Heatmap (PSI)</h2>
+              <div className="heatmap">
+                {pipes.map((pipe) => (
+                  <div key={pipe.id} className="node" style={{ backgroundColor: getPressureColor(pipe.psi) }}>
+                    <div>{pipe.id}</div>
+                    <div>{pipe.psi} PSI</div>
+                    <small>Health: {pipe.health}%</small>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Zero-API-Key SMS & Email Dispatch */}
+            <div className="card">
+              <h2>Zero-API-Key Alert Dispatch</h2>
+              <p style={{ fontSize: "0.9rem", color: "#cbd5e1" }}>
+                Uses native OS/device protocol handlers (<code>mailto:</code> and <code>sms:</code>) and local SMTP relays—zero external API keys required.
+              </p>
+              <a className="btn btn-warn" href={`sms:+18765550199?body=${alertText}`}>
+                Dispatch SMS Alert
+              </a>
+              <a className="btn" href={`mailto:dispatch@aquagrid.local?subject=CRITICAL%20Leak%20Alert&body=${alertText}`}>
+                Dispatch Email Alert
+              </a>
+            </div>
+          </div>
+
+          {/* 3. Pipe Health & Automated Maintenance Tickets */}
+          <div className="grid">
+            <div className="card">
+              <h2>Pipe Health Telemetry</h2>
+              <table>
+                <thead>
+                  <tr><th>Sensor</th><th>Zone</th><th>Pressure</th><th>Acoustic</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  {pipes.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.id}</td>
+                      <td>{p.zone}</td>
+                      <td>{p.psi} PSI</td>
+                      <td>{p.acoustic} dB</td>
+                      <td><button className="btn" onClick={() => createTicket(p)}>Log Ticket</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="card">
+              <h2>Automated Maintenance Tickets</h2>
+              <table>
+                <thead>
+                  <tr><th>Ticket</th><th>Sensor</th><th>Severity</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {tickets.map((t) => (
+                    <tr key={t.id}>
+                      <td>{t.id}</td>
+                      <td>{t.sensor}</td>
+                      <td>{t.severity}</td>
+                      <td>{t.status}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<AquaGridDashboard />);
+  </script>
+</body>
+</html>

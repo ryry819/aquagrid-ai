@@ -1,0 +1,60 @@
+# ==============================================================================
+# AquaGrid AI - Cloud Ingestion & Time-Series Storage Stack
+# ==============================================================================
+version: "3.9"
+
+services:
+  # 1. Eclipse Mosquitto MQTT Broker hardened with TLS 1.3
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: aquagrid-mosquitto
+    ports:
+      - "8883:8883" # MQTTS (TLS encrypted port only; unencrypted 1883 disabled)
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
+    networks:
+      - aquagrid-dmz
+    restart: unless-stopped
+
+  # 2. TimescaleDB (PostgreSQL extension for high-frequency sensor data)
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: aquagrid-timescaledb
+    environment:
+      POSTGRES_USER: aquagrid_admin
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme_strong_secret}
+      POSTGRES_DB: aquagrid_telemetry
+    ports:
+      - "5432:5432"
+    volumes:
+      - tsdb_data:/var/lib/postgresql/data
+      - ./init_hypertable.sql:/docker-entrypoint-initdb.d/init_hypertable.sql:ro
+    networks:
+      - aquagrid-internal
+    restart: unless-stopped
+
+  # 3. Python Stream Processor bridging Mosquitto DMZ -> TimescaleDB
+  stream-processor:
+    build: ./stream-processor
+    container_name: aquagrid-stream-processor
+    depends_on:
+      - mosquitto
+      - timescaledb
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 8883
+      DB_HOST: timescaledb
+    networks:
+      - aquagrid-dmz
+      - aquagrid-internal
+    restart: unless-stopped
+
+networks:
+  aquagrid-dmz:
+    driver: bridge
+  aquagrid-internal:
+    internal: true # Isolates database from external/DMZ direct access (NIST SP 800-82)
+
+volumes:
+  tsdb_data:

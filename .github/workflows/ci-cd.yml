@@ -1,0 +1,49 @@
+# ==============================================================================
+# AquaGrid AI - Automated CI/CD Pipeline (C++, Python ML, Security & Docker)
+# ==============================================================================
+name: AquaGrid AI CI/CD
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  # Job 1: Compile and verify C++20 Edge Telemetry Node
+  build-cpp-edge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenSSL dev headers
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - name: Compile C++20 Edge Node
+        run: |
+          mkdir -p edge-cpp/build
+          g++ -std=c++20 -Wall -Wextra edge-cpp/src/edge_telemetry.cpp -o edge-cpp/build/edge_telemetry -lssl -lcrypto
+      - name: Run Edge Simulation Smoke Test
+        run: ./edge-cpp/build/edge_telemetry
+
+  # Job 2: Test Python ML Pipeline and RBAC Security Module
+  test-python-ml-and-rbac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install ML dependencies
+        run: pip install numpy pandas scikit-learn joblib pytest
+      - name: Run ML & RBAC verification
+        run: |
+          python ml-engine/detector.py
+          python security/rbac.py
+
+  # Job 3: Validate Docker Compose & Container Builds
+  validate-containers:
+    needs: [build-cpp-edge, test-python-ml-and-rbac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml syntax
+        run: docker compose -f cloud-ingestion/docker-compose.yml config -q
