@@ -1,0 +1,18 @@
+# C++ Build artifacts
+edge-cpp/build/
+*.o
+*.exe
+
+# Python virtual environments and cache
+ml-engine/.venv/
+__pycache__/
+*.pyc
+
+# TLS certificates and private keys (NIST SP 800-82 compliance: never commit keys)
+*.key
+*.pem
+*.crt
+.env
+
+# VS Code local workspace state
+.vscode/.ropeproject
