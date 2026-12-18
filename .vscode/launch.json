@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Gate (Pass)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/model_release_demo.py",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Debug Gate (Blocked)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/model_release_demo.py",
+      "args": [
+        "--block-demo"
+      ],
+      "console": "integratedTerminal"
+    }
+  ]
+}
+

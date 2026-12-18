@@ -47,3 +47,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate docker-compose.yml syntax
         run: docker compose -f cloud-ingestion/docker-compose.yml config -q
+
+        # New Feasibility Checklist gate executed before release approval
+  feasibility-gate:
+    needs: [build-cpp-edge, test-python-ml-and-rbac, validate-containers]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Evaluate Feasibility Checklist Status
+        run: |
+          python3 scripts/feasibility_gate.py \
+            --checklist docs/feasibility_checklist.json \
+            --output release_gate_status.json
+      - name: Upload Feasibility Gate Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feasibility-gate-status
+          path: release_gate_status.json

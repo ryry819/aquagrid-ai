@@ -16,8 +16,43 @@
         "-lssl",
         "-lcrypto"
       ],
-      "group": { "kind": "build", "isDefault": true },
-      "problemMatcher": ["$gcc"]
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": [
+        "$gcc"
+      ]
+    },
+    {
+      "label": "AquaGrid: Feasibility Gate (Approve)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "scripts/model_release_demo.py"
+      ],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    },
+    {
+      "label": "AquaGrid: Feasibility Gate (Block Demo)",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "scripts/model_release_demo.py",
+        "--block-demo"
+      ],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
     }
   ]
 }
